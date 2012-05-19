@@ -16,10 +16,11 @@
 #include <stdio.h>
 #include <string.h>
 #include <assert.h>
+#include "itemlist.h"
 
 /* List all available item types */
 typedef enum {
-	car, gun, bullet
+	car, firearm, bullet
 } itemtype;
 
 /*** Bullet properties ***/
@@ -39,7 +40,7 @@ typedef enum {
 } weapontype;
 
 typedef struct firearmtype {
-	weapontype type;
+	weapontype weaptype;
 	// set bulletid;
 	unsigned char capacity;
 } Firearm;
@@ -62,7 +63,12 @@ typedef struct gameitem {
    enterprise grade scalable bloat. */
 Item newbullet(char* name, unsigned short bulk, unsigned short weight, unsigned short velocity, unsigned short kineticenergy);
 Item newcar(char* name, unsigned short bulk, unsigned short weight, unsigned short maxspeed);
-Item newfirearm(char name, unsigned short bulk, unsigned short weight, weapontype type, unsigned char capacity);
+Item newfirearm(char* name, unsigned short bulk, unsigned short weight, weapontype weaptype, unsigned char capacity);
+
+/* Game objects list. _Do not_ modify this, the getters work with objects[] for
+   their operations. This was made this way so getters would be like getprop(2)
+   instead of getprop(list, 2). */
+const Item *objects;
 
 Item *getgameobjects();
 
@@ -72,35 +78,68 @@ unsigned short getkineticenergy(short bullet_id);
 /* Car getters */
 unsigned short getmaxspeed(short car_id);
 /* Firearm getters */
+weapontype getweaptype(short firearm_id);
 unsigned char getcapacity(short firearm_id);
-
-const Item *list;
-
-int main() {
-	list = getgameobjects();
-	printf("%d \n", getvelocity(2));
-	free((Item*) list);
-	return 0;
-}
 
 Item newbullet(char* name, unsigned short bulk, unsigned short weight, unsigned short velocity, unsigned short kineticenergy) {
 	return (Item) {bullet, name, bulk, weight, .properties.bul = {velocity, kineticenergy}};
 }
 
-unsigned short getvelocity(short bullet_id) {
-	assert(list[bullet_id].type == bullet); return list[bullet_id].properties.bul.velocity;
+Item newcar(char* name, unsigned short bulk, unsigned short weight, unsigned short maxspeed) {
+	return (Item) {car, name, bulk, weight, .properties.car = {maxspeed}};
 }
 
-unsigned short getkineticenergy(short bullet_id) {
-	assert(list[bullet_id].type == bullet); return list[bullet_id].properties.bul.kineticenergy;
+Item newfirearm(char* name, unsigned short bulk, unsigned short weight, weapontype weaptype, unsigned char capacity) {
+	return (Item) {firearm, name, bulk, weight, .properties.fir = {weaptype, capacity}};
 }
+
 
 Item *getgameobjects() {
 	Item *objects = malloc(50 * sizeof(Item));
-	objects[0] = (Item) {gun, "a gun", 500, 5000, .properties.fir = {handgun, 10}};
-	objects[1] = (Item) {car, "a car", 3500, 4000, .properties.car = {200}};
+	objects[0] = newfirearm("a gun", 500, 5000, handgun, 10);
+	objects[1] = newcar("a car", 3500, 4000, 200);
  	objects[2] = newbullet("a bullet", 200, 3000, 300, 5000);
 	return objects;
 }
 
 
+unsigned short getvelocity(short bullet_id) {
+	assert(objects[bullet_id].type == bullet); 
+	return objects[bullet_id].properties.bul.velocity;
+}
+
+unsigned short getkineticenergy(short bullet_id) {
+	assert(objects[bullet_id].type == bullet); 
+	return objects[bullet_id].properties.bul.kineticenergy;
+}
+
+unsigned short getmaxspeed(short car_id) {
+	assert(objects[car_id].type == car);
+	return objects[car_id].properties.car.maxspeed;
+}
+
+weapontype getweaptype(short firearm_id) {
+	assert(objects[firearm_id].type == firearm);
+	return objects[firearm_id].properties.fir.weaptype;
+}
+
+unsigned char getcapacity(short firearm_id) {
+	assert(objects[firearm_id].type == firearm);
+	return objects[firearm_id].properties.fir.capacity;
+}
+
+
+/*
+int main() {
+	objects = getgameobjects();
+	if(getweaptype(0) == handgun) {
+		printf("handgun\n");
+	}
+	printf("%d \n", getcapacity(0));
+	printf("%d \n", getmaxspeed(1));
+	printf("%d \n", getkineticenergy(2));
+	printf("%d \n", getvelocity(2));
+	free((Item*) objects);
+	return 0;
+}
+*/
